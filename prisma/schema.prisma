@@ -1,0 +1,59 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model PayoutRail {
+  id           String        @id @default(cuid())
+  name         String        @unique
+  slaMs        Int           @default(3000)
+  status       String        @default("HEALTHY") // HEALTHY, DEGRADED, DOWN
+  transactions Transaction[]
+}
+
+model Transaction {
+  id            String     @id @default(cuid())
+  railId        String
+  rail          PayoutRail @relation(fields: [railId], references: [id])
+  merchantTier  String     // ENTERPRISE, GROWTH, STARTER
+  amountUsd     Decimal    @db.Decimal(12, 2)
+  status        String     // SUCCESS, FAILED, PENDING
+  failureReason String?
+  createdAt     DateTime   @default(now())
+
+  @@index([railId, createdAt])
+}
+
+model ComplianceTask {
+  id          String   @id @default(cuid())
+  title       String
+  ownerHandle String
+  dueDate     DateTime
+  status      String   // IN_PROGRESS, BLOCKED, OVERDUE, COMPLETED
+  blockerNote String?
+}
+
+model ProposedAction {
+  id            String    @id @default(cuid())
+  briefingId    String
+  actionType    String    // SLACK_POST, LINEAR_TICKET
+  targetChannel String
+  draftContent  String
+  status        String    @default("PENDING_APPROVAL") // PENDING_APPROVAL, APPROVED, REJECTED
+  approvedBy    String?
+  executedAt    DateTime?
+  createdAt     DateTime  @default(now())
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  eventType String   // BRIEFING_GENERATED, PII_REDACTED, ACTION_APPROVED
+  actor     String
+  metadata  Json
+  createdAt DateTime @default(now())
+}
